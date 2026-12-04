@@ -132,7 +132,7 @@ public class Commands {
             if (CLIENT.player.getLastDeathLocation().isPresent())
                 FuchsMod.sendClientMessage(DeathLocationSaver.getLastDeathLocationFormatted(CLIENT.player.getLastDeathLocation().get()));
             else
-                FuchsMod.sendClientMessage("fuchsmod.features.last_death_position.not_found");
+                FuchsMod.sendClientMessage(Component.translatable("fuchsmod.features.last_death_position.not_found"));
         }
         return Command.SINGLE_SUCCESS;
     }
