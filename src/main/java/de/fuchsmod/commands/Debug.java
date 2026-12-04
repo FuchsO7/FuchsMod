@@ -1,11 +1,10 @@
 package de.fuchsmod.commands;
 
+import de.fuchsmod.FuchsMod;
 import de.fuchsmod.events.ClientPacketEvents;
 import net.minecraft.network.chat.Component;
 
 import static de.fuchsmod.FuchsMod.FUCHSMOD_DEBUG_CHAT_MESSAGE_PREFIX;
-import static de.fuchsmod.FuchsMod.LOGGER;
-import static de.fuchsmod.FuchsMod.CLIENT;
 
 public class Debug {
     static boolean enableSetTimePacketListenerDebug = false;
@@ -54,9 +53,7 @@ public class Debug {
 
     public static void sendDebugMessage(String message) {
         Component debugMessage = FUCHSMOD_DEBUG_CHAT_MESSAGE_PREFIX.get().append(message);
-        if (CLIENT.player != null)
-            CLIENT.player.sendSystemMessage(debugMessage);
-        LOGGER.info(message);
+        FuchsMod.sendClientMessage(debugMessage, true);
     }
     
     public static void sendDebugMessage(String message, boolean enabled) {

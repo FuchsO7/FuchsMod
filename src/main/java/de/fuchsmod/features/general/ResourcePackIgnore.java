@@ -3,7 +3,6 @@ package de.fuchsmod.features.general;
 import de.fuchsmod.FuchsMod;
 import de.fuchsmod.config.FuchsModConfig;
 import de.fuchsmod.events.ClientPacketEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLevelEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.ClickEvent;
@@ -14,7 +13,7 @@ import net.minecraft.network.protocol.common.ServerboundResourcePackPacket;
 import net.minecraft.util.Util;
 
 import java.net.URI;
-import java.util.LinkedList;
+import java.util.ArrayDeque;
 import java.util.Queue;
 import java.util.UUID;
 
@@ -23,35 +22,24 @@ import static de.fuchsmod.FuchsMod.CONFIG;
 
 public class ResourcePackIgnore {
     private static UUID packID;
-    private static String url;
-    private static final Queue<ScheduledPacket> packetsToSend = new LinkedList<>();
-    private static Component scheduledMessage;
+    private static URI url;
+    private static final Queue<ScheduledPacket> packetsToSend = new ArrayDeque<>();
     private static Connection connection;
 
     public static void init() {
         ClientPacketEvents.ON_RESOURCE_PACK_PUSH_PACKET.register(packet -> {
             packID = packet.id();
-            url = packet.url();
+            url = URI.create(packet.url());
         });
         ClientPacketEvents.ON_NEW_CONNECTION.register(newConnection -> {
             connection = newConnection;
         });
-        ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            ScheduledPacket scheduledPacket = packetsToSend.peek();
-            if (scheduledPacket == null) {
-                if (scheduledMessage != null) {
-                    FuchsMod.sendClientMessage(scheduledMessage);
-                    scheduledMessage = null;
-                }
+        ClientTickEvents.END_CLIENT_TICK.register(_ -> {
+            if (packetsToSend.isEmpty())
                 return;
-            }
-            if (scheduledPacket.time() < Util.getMillis()) {
-                Packet<?> packet = packetsToSend.poll().packet();
-                connection.send(packet);
-            }
-        });
-        ClientLevelEvents.AFTER_CLIENT_LEVEL_CHANGE.register((client, clientLevel) -> {
-            packetsToSend.clear();
+            ScheduledPacket scheduledPacket = packetsToSend.peek();
+            if (scheduledPacket.time() < Util.getMillis())
+                connection.send(packetsToSend.poll().packet());
         });
         LOGGER.debug("Initialized Server Resource Pack Ignore!");
     }
@@ -65,12 +53,11 @@ public class ResourcePackIgnore {
     }
 
     public static void sendResourcePackLink() {
-        if (url == null)
-            return;
         if (CONFIG.sendServerResourcePackDownloadLink)
-            scheduledMessage = Component.empty()
+            FuchsMod.scheduleClientMessageToSend(Component.empty()
                     .append(Component.translatable("fuchsmod.features.resource_pack_ignore.pack_url", url))
-                    .withStyle(Style.EMPTY.withClickEvent(new ClickEvent.OpenUrl(URI.create(url))));
+                    .withStyle(Style.EMPTY.withClickEvent(new ClickEvent.OpenUrl(url))),
+                    true);
     }
 
     private static void schedulePackets() {
