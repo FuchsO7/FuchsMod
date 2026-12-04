@@ -18,11 +18,12 @@ import static de.fuchsmod.FuchsMod.CONFIG;
 
 public class PartyCommands {
     protected static final HashMap<String, PartyCommand> commands = new HashMap<>();
-    private static final Queue<ScheduledMessage> scheduledMessages = new LinkedList<>();
+    private static final Queue<ScheduledChatMessage> SCHEDULED_CHAT_MESSAGES = new ArrayDeque<>();
     private static long lastMessageSentMillis = 0;
     public static boolean enablePartyCommandsDebug = false;
 
-    private record ScheduledMessage(long time, String message) {
+    private record ScheduledChatMessage(long time, String message) {
+
     }
 
     public static void init() {
@@ -39,15 +40,15 @@ public class PartyCommands {
     }
 
     public static void handleScheduledMessages() {
-        if (scheduledMessages.isEmpty())
+        if (SCHEDULED_CHAT_MESSAGES.isEmpty())
             return;
-        ScheduledMessage scheduledMessage = scheduledMessages.peek();
-        if (CLIENT.player != null && scheduledMessage.time() < Util.getMillis() && lastMessageSentMillis + CONFIG.commandDelay < Util.getMillis()) {
-            String message = StringUtils.normalizeSpace(scheduledMessage.message());
+        ScheduledChatMessage scheduledChatMessage = SCHEDULED_CHAT_MESSAGES.peek();
+        if (CLIENT.player != null && scheduledChatMessage.time() < Util.getMillis() && lastMessageSentMillis + CONFIG.commandDelay < Util.getMillis()) {
+            String message = StringUtils.normalizeSpace(scheduledChatMessage.message());
             ChatScreen chatScreen = new ChatScreen("", false);
             chatScreen.init(0, 0); // For compatibility with other mods which mess with chat screens
             chatScreen.handleChatInput(message, false);
-            scheduledMessages.poll();
+            SCHEDULED_CHAT_MESSAGES.poll();
             lastMessageSentMillis = Util.getMillis();
         }
     }
@@ -56,7 +57,7 @@ public class PartyCommands {
         if (message.isEmpty())
             return;
         Debug.sendDebugMessage("Scheduling Message to send in %s ms: %s".formatted(CONFIG.commandDelay, message), enablePartyCommandsDebug);
-        scheduledMessages.offer(new ScheduledMessage(Util.getMillis() + CONFIG.commandDelay, message));
+        SCHEDULED_CHAT_MESSAGES.offer(new ScheduledChatMessage(Util.getMillis() + CONFIG.commandDelay, message));
     }
 
     public static List<Scope> getScopes(int scopesInteger) {
